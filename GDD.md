@@ -42,7 +42,7 @@ Ao obter a quinta evidência, o jogador alcança *A Voz* e encerra o caso. Se o 
 
 Coordenópolis aparece em um único mapa, com a origem no centro. Os guindastes e contêineres situam o Porto Industrial no quadrante superior direito. A fonte marca o Centro Histórico no superior esquerdo. As colunas da Vila Acadêmica ficam no inferior esquerdo e os telhados do Distrito Residencial, no inferior direito. O jogador pode clicar na malha para ler uma coordenada. O movimento de Lara depende do valor enviado pelo painel.
 
-A arte do menu apresenta Lara em primeiro plano e a cidade ao fundo, com as mesmas ilustrações do trailer. A paleta sépia, a névoa e as lanternas âmbar dão ao mapa o aspecto de uma cidade à noite. O destino leva a letra B e a rota aparece em vermelho tracejado. A posição atual, o destino e o tempo também podem ser lidos no painel. O sobretudo e o chapéu identificam Lara durante a animação de caminhada.
+A arte do menu apresenta Lara em primeiro plano e a cidade ao fundo, com as ilustrações geradas para o trailer desta edição. A paleta sépia, a névoa e as lanternas âmbar dão ao mapa o aspecto de uma cidade à noite. O destino leva a letra B e a rota aparece em vermelho tracejado. A posição atual, o destino e o tempo também podem ser lidos no painel. O sobretudo e o chapéu identificam Lara durante a animação de caminhada.
 
 O áudio começa ao iniciar a investigação. Um som grave contínuo sustenta a atmosfera, sinais curtos acompanham cálculos e dicas, e uma sequência ascendente marca a coleta de uma evidência. Nos dez segundos finais, o relógio pulsa e emite um alerta. O botão de som permite silenciar a partida. O narrador apresenta as consequências por escrito.
 
