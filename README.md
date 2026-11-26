@@ -4,6 +4,12 @@ Pessoas desaparecem em Coordenópolis e deixam pares de coordenadas como pista. 
 
 **Equipe** — Felippe Kleimmann, Cristiano Castanheira e Ricardo Macedo.
 
+## Entrega N3
+
+- [Apresentação comentada · 10 min 42 s](https://raw.githubusercontent.com/maccedofilho/MapIt/n3/entrega/Apresentacao_MapIt.mp4)
+- [Trailer narrativo · 1 min](https://raw.githubusercontent.com/maccedofilho/MapIt/n3/entrega/Trailer_MapIt.mp4)
+- [Jogo offline e documentação · ZIP](https://raw.githubusercontent.com/maccedofilho/MapIt/n3/entrega/MapIt_N3.zip)
+
 ## Abrir o jogo
 
 1. Baixe e extraia o ZIP. Se já clonou o repositório, abra a pasta do projeto.
