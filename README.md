@@ -6,8 +6,8 @@ Pessoas desaparecem em Coordenópolis e deixam pares de coordenadas como pista. 
 
 ## Entrega N3
 
-- [Apresentação comentada · 10 min 42 s](https://raw.githubusercontent.com/maccedofilho/MapIt/n3/entrega/Apresentacao_MapIt.mp4)
-- [Trailer narrativo · 1 min](https://raw.githubusercontent.com/maccedofilho/MapIt/n3/entrega/Trailer_MapIt.mp4)
+- [Apresentação comentada · 10 min 42 s](https://cdn.jsdelivr.net/gh/maccedofilho/MapIt@n3/entrega/Apresentacao_MapIt.mp4) · [Baixar MP4](https://raw.githubusercontent.com/maccedofilho/MapIt/n3/entrega/Apresentacao_MapIt.mp4)
+- [Trailer narrativo · 1 min](https://cdn.jsdelivr.net/gh/maccedofilho/MapIt@n3/entrega/Trailer_MapIt.mp4) · [Baixar MP4](https://raw.githubusercontent.com/maccedofilho/MapIt/n3/entrega/Trailer_MapIt.mp4)
 - [Jogo offline e documentação · ZIP](https://raw.githubusercontent.com/maccedofilho/MapIt/n3/entrega/MapIt_N3.zip)
 
 ## Abrir o jogo
