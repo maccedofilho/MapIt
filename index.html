@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MapIt — Vertical Slice</title>
+<style>
+  :root{
+    --bg:#1a120a; --bg2:#2c1e10; --panel:#3a2814; --panel2:#4a3418;
+    --parch:#ede0c4; --parch2:#d4c4a0;
+    --red:#c0392b; --red2:#e74c3c; --blood:#7b1810;
+    --gold:#b8940f; --gold2:#e0b840;
+    --amber:#c89128; --amber2:#f0b840;
+    --txt:#f0e6d2; --txtdim:#a89878; --grid:#3a2c1a; --axis:#6b5028;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Courier New',monospace;
+    background:radial-gradient(circle at 50% 30%, #2c1e10 0%, #120c06 100%);
+    color:var(--txt); min-height:100vh; padding:20px;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  h1{
+    font-family:Georgia,serif; font-size:42px; color:var(--parch);
+    text-shadow:2px 2px 0 #000, 0 0 20px rgba(240,180,60,.3);
+    letter-spacing:2px; margin-bottom:2px;
+  }
+  .subtitle{color:var(--amber2); font-size:14px; letter-spacing:3px; margin-bottom:18px; text-transform:uppercase;}
+  .game{
+    display:flex; gap:16px; max-width:1100px; width:100%;
+    background:linear-gradient(180deg,#241810,#16100a);
+    border:3px solid var(--gold); border-radius:6px; padding:16px;
+    box-shadow:0 0 40px rgba(0,0,0,.6), inset 0 0 60px rgba(0,0,0,.4);
+    position:relative;
+  }
+  /* ── MAPA ── */
+  .map-wrap{flex:1; min-width:0; position:relative;}
+  #map{
+    width:100%; background:#16100a; border:2px solid var(--axis);
+    border-radius:4px; display:block; cursor:crosshair;
+  }
+  .map-footer{
+    text-align:center; color:var(--txtdim); font-size:11px;
+    padding:6px; letter-spacing:1px; border-top:1px solid var(--axis); margin-top:4px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  #muteBtn{
+    background:none; border:1px solid var(--axis); color:var(--txtdim); border-radius:3px;
+    padding:3px 10px; cursor:pointer; font-family:'Courier New',monospace; font-size:11px;
+  }
+  #muteBtn:hover{color:var(--amber2); border-color:var(--gold);}
+  /* ── PAINEL HUD ── */
+  .hud{
+    width:300px; flex-shrink:0; display:flex; flex-direction:column; gap:10px;
+  }
+  .box{
+    background:linear-gradient(180deg,var(--parch),var(--parch2));
+    border:2px solid var(--gold); border-radius:4px; overflow:hidden;
+    box-shadow:0 2px 8px rgba(0,0,0,.4);
+  }
+  .box-title{
+    background:var(--panel); color:var(--parch); font-size:11px;
+    padding:6px 10px; letter-spacing:2px; text-transform:uppercase;
+    border-bottom:2px solid var(--gold);
+  }
+  .box-body{padding:10px; color:#2c1f0f;}
+  #timer{
+    font-family:Georgia,serif; font-size:40px; font-weight:bold;
+    color:var(--blood); text-align:center; letter-spacing:2px;
+  }
+  #timer.warn{color:var(--red); animation:pulse .6s infinite;}
+  @keyframes pulse{50%{opacity:.5;}}
+  .case-name{font-size:16px; font-weight:bold; color:var(--blood); margin-bottom:4px;}
+  .case-desc{font-size:12px; line-height:1.5; color:#4a3818;}
+  .coords{
+    display:flex; justify-content:space-around; margin-top:8px; font-size:13px;
+  }
+  .coord-chip{
+    background:#2c1f0f; color:var(--amber2); padding:4px 10px; border-radius:3px;
+    font-weight:bold; border:1px solid var(--gold);
+  }
+  .coord-chip.b{color:#fff;}
+  #distInput{
+    width:100%; font-family:'Courier New',monospace; font-size:24px;
+    text-align:center; background:#16100a; color:var(--amber2);
+    border:2px solid var(--gold); border-radius:3px; padding:8px; font-weight:bold;
+  }
+  #distInput:focus{outline:none; border-color:var(--red2); box-shadow:0 0 10px rgba(231,76,60,.4);}
+  .btn{
+    width:100%; font-family:Georgia,serif; font-size:15px; font-weight:bold;
+    padding:10px; border:none; border-radius:3px; cursor:pointer;
+    background:linear-gradient(180deg,var(--red2),var(--red)); color:#fff;
+    letter-spacing:1px; margin-top:8px; transition:transform .1s, box-shadow .2s;
+    box-shadow:0 3px 0 var(--blood);
+  }
+  .btn:hover{transform:translateY(-1px); box-shadow:0 4px 0 var(--blood),0 0 15px rgba(231,76,60,.4);}
+  .btn:active{transform:translateY(2px); box-shadow:0 1px 0 var(--blood);}
+  .btn.ghost{background:linear-gradient(180deg,#5a4528,#3a2c18); box-shadow:0 3px 0 #1a120a;}
+  .calc{font-size:13px; line-height:1.7; color:#4a3818; min-height:90px;}
+  .calc .res{color:var(--blood); font-weight:bold; font-size:15px;}
+  .evid{display:flex; gap:8px; margin-top:4px;}
+  .evid-slot{
+    width:42px; height:42px; border:2px dashed #8a7048; border-radius:4px;
+    display:flex; align-items:center; justify-content:center; font-size:20px;
+    background:rgba(0,0,0,.1); color:#8a7048;
+  }
+  .evid-slot.filled{border:2px solid var(--gold); background:var(--red); color:#fff;}
+  .progress{font-size:12px; color:#4a3818; margin-top:6px;}
+  /* ── LOG / NARRADOR ── */
+  .narrator{
+    max-width:1100px; width:100%; margin-top:14px;
+    background:linear-gradient(180deg,#241810,#16100a);
+    border:2px solid var(--axis); border-radius:4px; padding:12px 16px;
+    min-height:60px; font-size:14px; line-height:1.6; color:var(--parch);
+  }
+  .narrator .label{color:var(--amber2); font-weight:bold; font-style:italic;}
+  .narrator .ok{color:#6fcf97;}
+  .narrator .bad{color:var(--red2);}
+  /* ── OVERLAY ── */
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,6,4,.92);
+    display:none; align-items:center; justify-content:center; z-index:10;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    background:linear-gradient(180deg,var(--parch),var(--parch2));
+    border:4px solid var(--gold); border-radius:8px; padding:30px 40px;
+    text-align:center; max-width:440px; box-shadow:0 0 60px rgba(0,0,0,.8);
+  }
+  .modal h2{font-family:Georgia,serif; color:var(--blood); font-size:28px; margin-bottom:10px;}
+  .modal p{color:#3a2c18; font-size:15px; line-height:1.6; margin-bottom:18px;}
+  .modal .stats{
+    background:#2c1f0f; color:var(--parch); border-radius:4px; padding:12px;
+    font-size:14px; margin-bottom:18px; text-align:left;
+  }
+  .modal .stats span{color:var(--amber2);}
+  .footer-note{color:var(--txtdim); font-size:11px; margin-top:18px; text-align:center; max-width:700px; line-height:1.5;}
+  .hint-text{font-size:12px; color:var(--blood); margin-top:6px; min-height:16px; font-style:italic;}
+
+  /* ── MENU / TITLE SCREEN ── */
+  #menuOverlay{
+    position:fixed; inset:0; background:radial-gradient(circle at 50% 35%, #241810 0%, #0a0604 100%);
+    display:flex; align-items:center; justify-content:center; z-index:20; flex-direction:column;
+  }
+  .menu-card{
+    text-align:center; max-width:520px; padding:40px; border:3px solid var(--gold);
+    border-radius:10px; background:linear-gradient(180deg,#241810,#16100a);
+    box-shadow:0 0 60px rgba(0,0,0,.8);
+  }
+  .menu-card h1{margin-bottom:6px;}
+  .menu-card .tag{color:var(--amber2); font-size:12px; letter-spacing:3px; text-transform:uppercase; margin-bottom:24px;}
+  .menu-card p{color:var(--parch2); font-size:13.5px; line-height:1.7; margin-bottom:22px; text-align:left;}
+  .menu-card .startBtn{
+    font-family:Georgia,serif; font-size:17px; font-weight:bold; padding:14px 30px; border:none;
+    border-radius:4px; cursor:pointer; background:linear-gradient(180deg,var(--red2),var(--red));
+    color:#fff; letter-spacing:1px; box-shadow:0 4px 0 var(--blood); transition:transform .1s;
+  }
+  .menu-card .startBtn:hover{transform:translateY(-2px);}
+  .menu-card .startBtn:active{transform:translateY(2px); box-shadow:0 1px 0 var(--blood);}
+  .menu-hint{color:var(--txtdim); font-size:11px; margin-top:16px;}
+</style>
+</head>
+<body>
+
+<!-- ══════════ MENU / TELA INICIAL ══════════ -->
+<div id="menuOverlay">
+  <div class="menu-card">
+    <h1>MapIt</h1>
+    <div class="tag">Vertical Slice · Geometria Analítica</div>
+    <p>Coordenópolis acordou diferente. Pessoas somem, e a única pista que deixam é um par de coordenadas. Você é <b>Lara Coord</b>, detetive particular — e cada caso só se resolve com um cálculo de distância correto.</p>
+    <p>Errar a conta manda Lara para o lugar errado e custa tempo. Acertar a leva direto à evidência. Resolva os 5 casos antes que o relógio zere.</p>
+    <button class="startBtn" id="startBtn">🔎 INICIAR INVESTIGAÇÃO</button>
+    <div class="menu-hint">Áudio ambiente será ativado ao iniciar.</div>
+  </div>
+</div>
+
+<h1>MapIt</h1>
+<div class="subtitle">Vertical Slice · Geometria Analítica</div>
+
+<div class="game">
+  <!-- MAPA -->
+  <div class="map-wrap">
+    <canvas id="map" width="640" height="560"></canvas>
+    <div class="map-footer">
+      <span>COORDENÓPOLIS · 1 bloco = 1 unidade cartesiana</span>
+      <button id="muteBtn">🔊 SOM</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="box">
+      <div class="box-title">⏱ Tempo Restante</div>
+      <div class="box-body"><div id="timer">00:60</div></div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">📁 Caso Atual</div>
+      <div class="box-body">
+        <div class="case-name" id="caseName">Caso #1</div>
+        <div class="case-desc" id="caseDesc">...</div>
+        <div class="coords">
+          <div class="coord-chip" id="chipA">A (0,0)</div>
+          <div class="coord-chip b" id="chipB">B (0,0)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">📐 Distância A → B</div>
+      <div class="box-body">
+        <input type="number" id="distInput" placeholder="?" step="0.01">
+        <button class="btn" id="goBtn">CALCULAR ROTA</button>
+        <div class="hint-text" id="hintText"></div>
+        <button class="btn ghost" id="hintBtn">💡 Pedir Dica (<span id="hintCount">2</span>)</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">🧮 Verificação</div>
+      <div class="box-body"><div class="calc" id="calc">Aguardando cálculo...</div></div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">🔍 Evidências</div>
+      <div class="box-body">
+        <div class="evid">
+          <div class="evid-slot" id="ev0">?</div>
+          <div class="evid-slot" id="ev1">?</div>
+          <div class="evid-slot" id="ev2">?</div>
+        </div>
+        <div class="progress" id="progress">Caso 1 de 5 · 0 evidências</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="narrator" id="narrator">
+  <span class="label">Narrador:</span> Bem-vindo a Coordenópolis, detetive. Um suspeito foi avistado. Calcule a distância entre você (ponto A) e o destino (ponto B) para chegar lá a tempo.
+</div>
+
+<div class="footer-note">
+  MapIt · Vertical Slice — os 4 bairros de Coordenópolis (Porto Industrial, Centro Histórico, Vila Acadêmica, Distrito Residencial) marcam presença visual em cada quadrante do mapa.<br>
+  Fórmula da distância: d = √[(x₂−x₁)² + (y₂−y₁)²]
+</div>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">Fim de Jogo</h2>
+    <p id="modalText">...</p>
+    <div class="stats" id="modalStats"></div>
+    <button class="btn" id="restartBtn">JOGAR NOVAMENTE</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  MapIt — VERTICAL SLICE
+//  Loop: Receber Caso → Ler Pistas → Calcular → Digitar →
+//        Mover Lara → Coletar Evidência → Próximo Caso
+//  Adições da Vertical Slice: cenário ambientado (névoa/lanternas),
+//  personagem com idle/walk, áudio sintetizado, menu inicial.
+// ════════════════════════════════════════════════════════════
+
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const STEP = 40;                 // pixels por unidade cartesiana
+const OX = W/2, OY = H/2;        // origem (0,0) no centro
+
+// ── CASOS (progressão de dificuldade, como no GDD) ──
+const CASES = [
+  { name:"Caso #1 — O Início",        desc:"Suspeito visto no mesmo eixo. Distância simples.", a:[ -2, 0], b:[ 4, 0], evid:"📄", time:60, fase:1 },
+  { name:"Caso #2 — A Testemunha",    desc:"Pista no eixo vertical do Centro Histórico.",     a:[  0,-1], b:[ 0, 4], evid:"🔑", time:55, fase:1 },
+  { name:"Caso #3 — O Porto",         desc:"De A(1,2) até o Porto Industrial em B(4,6).",     a:[  1, 2], b:[ 4, 6], evid:"📷", time:60, fase:2 },
+  { name:"Caso #4 — A Voz",           desc:"Coordenadas anônimas em quadrantes opostos.",     a:[ -3,-2], b:[ 2, 4], evid:"✉️", time:70, fase:2 },
+  { name:"Caso #5 — Confronto Final", desc:"O último par de coordenadas. Não erre.",          a:[ -4, 3], b:[ 3,-4], evid:"⭐", time:75, fase:3 },
+];
+
+// ── ESTADO ──
+let state = {
+  idx: 0,
+  lara: [0,0],
+  timeLeft: 60,
+  timer: null,
+  hints: 2,
+  solved: false,
+  evidence: 0,
+  errors: 0,
+  hintsUsed: 0,
+  moving: false,
+  celebrate: 0,
+};
+
+// ── HELPERS ──
+function gx(x){ return OX + x*STEP; }
+function gy(y){ return OY - y*STEP; }
+function dist(a,b){ return Math.sqrt((b[0]-a[0])**2 + (b[1]-a[1])**2); }
+function curCase(){ return CASES[state.idx]; }
+
+// ════════════════════════════════════════════════════════════
+//  ÁUDIO (Web Audio API — sem dependências externas)
+// ════════════════════════════════════════════════════════════
+let actx = null;
+let ambientNodes = null;
+let muted = false;
+
+function initAudio(){
+  if(actx) return;
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+}
+
+function startAmbient(){
+  if(!actx || muted) return;
+  stopAmbient();
+  // pad de dois osciladores levemente destoados + LFO lento no ganho (jazz noir de baixa intensidade)
+  const g = actx.createGain();
+  g.gain.value = 0.05;
+  g.connect(actx.destination);
+
+  const o1 = actx.createOscillator(); o1.type='sine'; o1.frequency.value = 98; // baixo
+  const o2 = actx.createOscillator(); o2.type='sine'; o2.frequency.value = 147.5; // quinta acima
+  const lfo = actx.createOscillator(); lfo.type='sine'; lfo.frequency.value = 0.08;
+  const lfoGain = actx.createGain(); lfoGain.gain.value = 0.02;
+  lfo.connect(lfoGain); lfoGain.connect(g.gain);
+
+  o1.connect(g); o2.connect(g);
+  o1.start(); o2.start(); lfo.start();
+  ambientNodes = {g,o1,o2,lfo};
+}
+function stopAmbient(){
+  if(ambientNodes){
+    try{ ambientNodes.o1.stop(); ambientNodes.o2.stop(); ambientNodes.lfo.stop(); }catch(e){}
+    ambientNodes = null;
+  }
+}
+function beep(freq, dur, type, vol){
+  if(!actx || muted) return;
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = type||'square'; o.frequency.value = freq;
+  g.gain.value = vol||0.08;
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + dur);
+}
+const sfx = {
+  correct: ()=>{ beep(880,0.12,'triangle',0.09); setTimeout(()=>beep(1320,0.15,'triangle',0.08),90); }, // máquina de escrever satisfeita
+  wrong:   ()=>{ beep(180,0.25,'sawtooth',0.06); }, // borracha apagando
+  step:    ()=>{ beep(220,0.05,'square',0.03); }, // passo
+  collect: ()=>{ beep(660,0.1,'sine',0.08); setTimeout(()=>beep(990,0.18,'sine',0.09),80); setTimeout(()=>beep(1320,0.22,'sine',0.07),160); }, // acorde de jazz
+  hint:    ()=>{ beep(500,0.08,'sine',0.05); },
+  timerCrit: ()=>{ beep(1000,0.04,'square',0.04); },
+};
+
+document.getElementById('muteBtn').addEventListener('click', ()=>{
+  muted = !muted;
+  document.getElementById('muteBtn').textContent = muted ? '🔇 MUDO' : '🔊 SOM';
+  if(muted) stopAmbient(); else startAmbient();
+});
+
+// ════════════════════════════════════════════════════════════
+//  CENÁRIO — névoa e lanternas (elementos de ambientação)
+// ════════════════════════════════════════════════════════════
+const fogBlobs = [
+  {x:0.15,y:0.2,r:90,spd:0.00012,phase:0},
+  {x:0.6,y:0.7,r:120,spd:0.00009,phase:2},
+  {x:0.85,y:0.3,r:70,spd:0.00015,phase:4},
+];
+const lanterns = [ {x:1.5,y:3}, {x:-3,y:-2}, {x:4,y:-3}, {x:-4,y:2} ];
+let animPhase = 0;
+
+// ── IDENTIDADE DE BAIRRO POR QUADRANTE (Mundo e Level Design do GDD) ──
+function drawCrane(px,py,scale){
+  ctx.save();
+  ctx.translate(px,py); ctx.scale(scale,scale);
+  ctx.strokeStyle = "#7a8a8a"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0,26); ctx.lineTo(0,-26); ctx.stroke(); // torre
+  ctx.beginPath(); ctx.moveTo(-4,-26); ctx.lineTo(22,-20); ctx.stroke(); // lança
+  ctx.beginPath(); ctx.moveTo(-2,-24); ctx.lineTo(-16,-14); ctx.stroke(); // contrapeso
+  ctx.strokeStyle = "#c89128"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(18,-19); ctx.lineTo(18,-2); ctx.stroke(); // cabo
+  ctx.fillStyle = "#e0b840";
+  ctx.beginPath(); ctx.arc(18,-1,2.5,0,7); ctx.fill(); // gancho
+  ctx.restore();
+}
+function drawContainer(px,py,w,h,color){
+  ctx.fillStyle = color; ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 1;
+  ctx.fillRect(px,py,w,h); ctx.strokeRect(px,py,w,h);
+  ctx.beginPath();
+  for(let i=1;i<4;i++){ ctx.moveTo(px, py+h*i/4); ctx.lineTo(px+w, py+h*i/4); }
+  ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.stroke();
+}
+function drawFountain(px,py){
+  ctx.strokeStyle = "#8a7048";
+  for(let r=6;r<=20;r+=7){ ctx.beginPath(); ctx.arc(px,py,r,0,7); ctx.globalAlpha=.5; ctx.stroke(); }
+  ctx.globalAlpha=1;
+  ctx.fillStyle = "#3a6a78"; ctx.beginPath(); ctx.arc(px,py,5,0,7); ctx.fill();
+  for(let i=0;i<8;i++){
+    const ang=i/8*Math.PI*2, rr=27;
+    ctx.fillStyle="#5a4a30";
+    ctx.beginPath(); ctx.arc(px+Math.cos(ang)*rr,py+Math.sin(ang)*rr,2,0,7); ctx.fill();
+  }
+}
+function drawAcademic(px,py){
+  ctx.fillStyle = "#2c2410"; ctx.strokeStyle="#8a7048"; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(px-28,py+14); ctx.lineTo(px,py-16); ctx.lineTo(px+28,py+14); ctx.closePath();
+  ctx.globalAlpha=.55; ctx.fill(); ctx.globalAlpha=1; ctx.stroke();
+  for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.moveTo(px+i*9,py+14); ctx.lineTo(px+i*9,py+30); ctx.stroke(); }
+}
+function drawHouseRoof(px,py,scale){
+  ctx.fillStyle = "#3a1c14"; ctx.strokeStyle = "#8a4a3a"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(px-16*scale,py+8*scale); ctx.lineTo(px,py-14*scale); ctx.lineTo(px+16*scale,py+8*scale); ctx.closePath();
+  ctx.globalAlpha=.6; ctx.fill(); ctx.globalAlpha=1; ctx.stroke();
+}
+function drawDistrictFlavor(){
+  // Quadrante I (x>0,y>0 · pixel: direita/cima) — Porto Industrial
+  ctx.save();
+  const waterY = 26;
+  const wg = ctx.createLinearGradient(OX,0,OX,waterY+18);
+  wg.addColorStop(0,'rgba(58,106,120,.45)'); wg.addColorStop(1,'rgba(58,106,120,0)');
+  ctx.fillStyle = wg; ctx.fillRect(OX,0,W-OX,waterY+18);
+  ctx.strokeStyle='rgba(200,220,220,.35)'; ctx.lineWidth=1;
+  for(let i=0;i<3;i++){ ctx.beginPath();
+    for(let x=OX;x<=W;x+=10){ const yy=8+i*7+Math.sin((x+i*30)*0.06)*2.5; if(x===OX) ctx.moveTo(x,yy); else ctx.lineTo(x,yy); }
+    ctx.stroke();
+  }
+  drawCrane(OX+150,150,0.9); drawCrane(OX+230,90,0.7);
+  drawContainer(OX+90,190,34,20,'#8a4a2c'); drawContainer(OX+128,190,34,20,'#2c6a6a');
+  drawContainer(OX+90,213,34,18,'#5a6a2c');
+  ctx.restore();
+
+  // Quadrante II (x<0,y>0 · pixel: esquerda/cima) — Centro Histórico
+  drawFountain(OX-175,120);
+
+  // Quadrante III (x<0,y<0 · pixel: esquerda/baixo) — Vila Acadêmica
+  drawAcademic(OX-160,H-140);
+
+  // Quadrante IV (x>0,y<0 · pixel: direita/baixo) — Distrito Residencial
+  drawHouseRoof(OX+120,H-110,1); drawHouseRoof(OX+175,H-95,0.8); drawHouseRoof(OX+215,H-120,0.9);
+}
+
+function drawScenario(t){
+  // névoa suave (elemento decorativo do cenário — Porto Industrial / Centro Histórico)
+  fogBlobs.forEach(f=>{
+    const drift = Math.sin(t*f.spd + f.phase)*40;
+    const px = f.x*W + drift, py = f.y*H + Math.cos(t*f.spd+f.phase)*20;
+    const g = ctx.createRadialGradient(px,py,0,px,py,f.r);
+    g.addColorStop(0,'rgba(180,170,150,0.05)');
+    g.addColorStop(1,'rgba(180,170,150,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(px,py,f.r,0,7); ctx.fill();
+  });
+  // lanternas (pontos de luz âmbar fixos no mundo, pulsando)
+  lanterns.forEach((l,i)=>{
+    const px = gx(l.x), py = gy(l.y);
+    const pulse = 0.6 + 0.4*Math.sin(t*0.003 + i);
+    const g = ctx.createRadialGradient(px,py,0,px,py,26);
+    g.addColorStop(0,'rgba(240,184,64,'+(0.35*pulse)+')');
+    g.addColorStop(1,'rgba(240,184,64,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(px,py,26,0,7); ctx.fill();
+    ctx.fillStyle = '#e0b840';
+    ctx.beginPath(); ctx.arc(px,py,3,0,7); ctx.fill();
+  });
+}
+
+// ── DESENHO DO MAPA ──
+function drawMap(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = "#16100a";
+  ctx.fillRect(0,0,W,H);
+
+  ctx.fillStyle = "#1e160e";
+  for(let x=0;x<W;x+=STEP){
+    for(let y=0;y<H;y+=STEP){
+      ctx.fillRect(x+5,y+5,STEP-10,STEP-10);
+    }
+  }
+  for(let x=0;x<W;x+=STEP){
+    for(let y=0;y<H;y+=STEP){
+      const seed = (x*31 + y*17) % 100;
+      if(seed > 55){
+        ctx.fillStyle = "rgba(200,145,40,"+(0.3+seed/300)+")";
+        ctx.fillRect(x+STEP/2-4, y+STEP/2-5, 8, 10);
+      }
+    }
+  }
+
+  ctx.strokeStyle = "#322414";
+  ctx.lineWidth = 1;
+  for(let x=0;x<=W;x+=STEP){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for(let y=0;y<=H;y+=STEP){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  drawDistrictFlavor();
+
+  ctx.strokeStyle = "#7a5a2a";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(OX,0); ctx.lineTo(OX,H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,OY); ctx.lineTo(W,OY); ctx.stroke();
+
+  ctx.fillStyle = "#9a7848";
+  ctx.font = "10px 'Courier New'";
+  ctx.textAlign = "center";
+  for(let i=-7;i<=7;i++){
+    if(i===0) continue;
+    if(gx(i)>5 && gx(i)<W-5) ctx.fillText(i, gx(i), OY+12);
+    if(gy(i)>8 && gy(i)<H-8) ctx.fillText(i, OX-12, gy(i)+4);
+  }
+  ctx.fillText("0", OX-10, OY+12);
+
+  drawScenario(t||0);
+
+  const c = curCase();
+
+  ctx.strokeStyle = "#c0392b";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6,5]);
+  ctx.beginPath();
+  ctx.moveTo(gx(c.a[0]), gy(c.a[1]));
+  ctx.lineTo(gx(c.b[0]), gy(c.b[1]));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = "rgba(120,100,70,.5)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(gx(c.a[0]), gy(c.a[1]));
+  ctx.lineTo(gx(c.b[0]), gy(c.a[1]));
+  ctx.lineTo(gx(c.b[0]), gy(c.b[1]));
+  ctx.stroke();
+
+  drawPoint(c.b[0], c.b[1], "#ffffff", "#c0392b", "B");
+  drawLara(state.lara[0], state.lara[1], t||0);
+
+  if(state.lara[0]!==c.a[0] || state.lara[1]!==c.a[1]){
+    ctx.globalAlpha = .4;
+    drawPoint(c.a[0], c.a[1], "#888", "#c0392b", "A");
+    ctx.globalAlpha = 1;
+  }
+
+  if(state.celebrate > 0){
+    drawCelebration(gx(c.b[0]), gy(c.b[1]), state.celebrate);
+    state.celebrate -= 1;
+  }
+}
+
+function drawPoint(x,y,fill,stroke,label){
+  const px=gx(x), py=gy(y);
+  ctx.beginPath();
+  ctx.arc(px,py,11,0,7);
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+  ctx.fillStyle = "#1a120a";
+  ctx.font = "bold 12px 'Courier New'";
+  ctx.textAlign = "center";
+  ctx.fillText(label, px, py+4);
+}
+
+// ── PERSONAGEM: LARA — sprite estilizado (trench coat + fedora) com idle bob + walk cycle ──
+function drawLara(x,y,t){
+  const px=gx(x), py=gy(y);
+  const bob = state.moving ? 0 : Math.sin(t*0.004)*2.5;      // idle: respiração/balanço leve
+  const walkSwing = state.moving ? Math.sin(t*0.02)*7 : 0;    // walk: "passada" enquanto se move
+  const bodyY = py + bob;
+  const dir = state.moving ? Math.sign(Math.sin(t*0.02)) || 1 : 1;
+
+  // sombra de contato no chão
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(px, py+17, 12, 4, 0, 0, 7); ctx.fill();
+
+  // glow de destaque
+  const g = ctx.createRadialGradient(px,bodyY,2,px,bodyY,30);
+  g.addColorStop(0,"rgba(231,76,60,.45)");
+  g.addColorStop(1,"rgba(231,76,60,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(px,bodyY,30,0,7); ctx.fill();
+
+  // pernas / passada (trapézios simulando a barra do sobretudo balançando)
+  ctx.fillStyle = "#1c1210";
+  ctx.beginPath();
+  ctx.moveTo(px-6-walkSwing*0.35, bodyY+8);
+  ctx.lineTo(px-2-walkSwing*0.15, bodyY+8);
+  ctx.lineTo(px-3-walkSwing*0.35, bodyY+19);
+  ctx.lineTo(px-8-walkSwing*0.35, bodyY+19);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(px+2+walkSwing*0.15, bodyY+8);
+  ctx.lineTo(px+6+walkSwing*0.35, bodyY+8);
+  ctx.lineTo(px+8+walkSwing*0.35, bodyY+19);
+  ctx.lineTo(px+3+walkSwing*0.35, bodyY+19);
+  ctx.closePath(); ctx.fill();
+
+  // corpo — sobretudo (trapézio, mais largo embaixo) com sombra e luz lateral
+  ctx.beginPath();
+  ctx.moveTo(px-8, bodyY-10);
+  ctx.lineTo(px+8, bodyY-10);
+  ctx.lineTo(px+13, bodyY+11);
+  ctx.lineTo(px-13, bodyY+11);
+  ctx.closePath();
+  ctx.fillStyle = "#a83226"; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = "#5a1810"; ctx.stroke();
+  // luz lateral (lado voltado para a "câmera")
+  ctx.beginPath();
+  ctx.moveTo(px-1, bodyY-10); ctx.lineTo(px+8, bodyY-10); ctx.lineTo(px+13, bodyY+11); ctx.lineTo(px+2, bodyY+11);
+  ctx.closePath(); ctx.fillStyle = "rgba(231,120,100,.35)"; ctx.fill();
+  // cinto
+  ctx.strokeStyle = "#2c1810"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px-11,bodyY+3); ctx.lineTo(px+11,bodyY+3); ctx.stroke();
+  // gola (dois triângulos)
+  ctx.fillStyle = "#7b1810";
+  ctx.beginPath(); ctx.moveTo(px-8,bodyY-10); ctx.lineTo(px-1,bodyY-10); ctx.lineTo(px-4,bodyY-2); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(px+8,bodyY-10); ctx.lineTo(px+1,bodyY-10); ctx.lineTo(px+4,bodyY-2); ctx.closePath(); ctx.fill();
+
+  // cabeça (sombra sob a aba do chapéu — silhueta noir, sem rosto detalhado)
+  ctx.fillStyle = "#3a281c";
+  ctx.beginPath(); ctx.ellipse(px, bodyY-13, 5.5, 6, 0, 0, 7); ctx.fill();
+
+  // fedora: copa + aba
+  ctx.fillStyle = "#1c1410";
+  ctx.beginPath(); ctx.ellipse(px, bodyY-17, 6.5, 3.2, 0, Math.PI, Math.PI*2); ctx.fill(); // copa
+  ctx.beginPath(); ctx.ellipse(px, bodyY-15.5, 11, 3.6, 0, 0, 7); ctx.fill(); // aba
+  ctx.strokeStyle = "#e0b840"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(px, bodyY-17.6, 6.5, 2, 0, Math.PI, Math.PI*2); ctx.stroke(); // faixa dourada
+
+  // passo sonoro leve durante caminhada (throttled)
+  if(state.moving && Math.floor(t/140)%2===0 && !state._lastStepTick){
+    state._lastStepTick = true; sfx.step();
+  } else if(Math.floor(t/140)%2!==0){ state._lastStepTick = false; }
+}
+
+function drawCelebration(px,py,n){
+  ctx.save();
+  ctx.globalAlpha = n/24;
+  for(let i=0;i<6;i++){
+    const ang = (i/6)*Math.PI*2 + n*0.1;
+    const r = (24-n)*1.4;
+    ctx.beginPath();
+    ctx.arc(px+Math.cos(ang)*r, py+Math.sin(ang)*r, 3, 0, 7);
+    ctx.fillStyle = "#f0b840";
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ── ATUALIZAR HUD ──
+function updateHUD(){
+  const c = curCase();
+  document.getElementById('caseName').textContent = c.name;
+  document.getElementById('caseDesc').textContent = c.desc;
+  document.getElementById('chipA').textContent = "A ("+state.lara[0]+","+state.lara[1]+")";
+  document.getElementById('chipB').textContent = "B ("+c.b[0]+","+c.b[1]+")";
+  document.getElementById('hintCount').textContent = state.hints;
+  document.getElementById('progress').textContent =
+    "Caso "+(state.idx+1)+" de "+CASES.length+" · Fase "+c.fase;
+  for(let i=0;i<3;i++){
+    const slot = document.getElementById('ev'+i);
+    if(i < state.evidence){ slot.classList.add('filled'); slot.textContent = "✓"; }
+    else { slot.classList.remove('filled'); slot.textContent = "?"; }
+  }
+}
+
+function updateTimer(){
+  const m = Math.floor(state.timeLeft/60);
+  const s = state.timeLeft%60;
+  const el = document.getElementById('timer');
+  el.textContent = String(m).padStart(2,'0')+":"+String(s).padStart(2,'0');
+  if(state.timeLeft <= 10){ el.classList.add('warn'); sfx.timerCrit(); } else el.classList.remove('warn');
+}
+
+function narrate(html){
+  document.getElementById('narrator').innerHTML = '<span class="label">Narrador:</span> ' + html;
+}
+
+// ── TIMER ──
+function startTimer(){
+  clearInterval(state.timer);
+  state.timer = setInterval(()=>{
+    state.timeLeft--;
+    updateTimer();
+    if(state.timeLeft <= 0){
+      clearInterval(state.timer);
+      endGame(false);
+    }
+  }, 1000);
+}
+
+// ── CARREGAR CASO ──
+function loadCase(){
+  const c = curCase();
+  state.lara = [...c.a];
+  state.timeLeft = c.time;
+  state.solved = false;
+  document.getElementById('distInput').value = "";
+  document.getElementById('calc').innerHTML = "Aguardando cálculo...";
+  document.getElementById('hintText').textContent = "";
+  updateHUD();
+  updateTimer();
+  startTimer();
+  narrate("Novo caso recebido. Lara está em <b>A("+c.a[0]+","+c.a[1]+")</b>. O alvo está em <b>B("+c.b[0]+","+c.b[1]+")</b>. Calcule a distância para chegar antes que seja tarde.");
+}
+
+// ── AÇÃO: CALCULAR ROTA ──
+function attemptMove(){
+  if(state.solved) return;
+  const c = curCase();
+  const input = parseFloat(document.getElementById('distInput').value);
+  if(isNaN(input)){
+    narrate('<span class="bad">Digite a distância calculada antes de seguir.</span>');
+    return;
+  }
+
+  const dx = c.b[0]-state.lara[0];
+  const dy = c.b[1]-state.lara[1];
+  const real = Math.sqrt(dx*dx + dy*dy);
+  const realRounded = Math.round(real*100)/100;
+
+  document.getElementById('calc').innerHTML =
+    "d = √[("+c.b[0]+"−"+state.lara[0]+")² + ("+c.b[1]+"−"+state.lara[1]+")²]<br>"+
+    "d = √["+(dx*dx)+" + "+(dy*dy)+"]<br>"+
+    "d = √"+(dx*dx+dy*dy)+"<br>"+
+    "<span class='res'>d = "+realRounded+"</span>";
+
+  if(Math.abs(input - real) <= 0.15){
+    state.solved = true;
+    clearInterval(state.timer);
+    sfx.correct();
+    animateLara(c.b, ()=>{
+      state.evidence++;
+      state.celebrate = 24;
+      sfx.collect();
+      updateHUD();
+      narrate('<span class="ok">Correto!</span> Lara chegou ao destino e coletou a evidência <b>'+c.evid+'</b>. '+
+              (state.idx < CASES.length-1 ? 'Preparando próximo caso...' : 'Último caso resolvido!'));
+      setTimeout(nextCase, 1800);
+    });
+  } else {
+    state.errors++;
+    sfx.wrong();
+    const wrongX = state.lara[0] + Math.round((input/Math.max(1,Math.abs(dx)||1)) * Math.sign(dx||1));
+    const wrongY = state.lara[1] + Math.round((input - Math.abs(dx)) * Math.sign(dy||1));
+    const wx = Math.max(-7,Math.min(7, isNaN(wrongX)?state.lara[0]:wrongX));
+    const wy = Math.max(-6,Math.min(6, isNaN(wrongY)?state.lara[1]:wrongY));
+    state.timeLeft = Math.max(1, state.timeLeft - 8);
+    updateTimer();
+    animateLara([wx,wy], ()=>{
+      state.lara = [wx,wy];
+      updateHUD();
+      narrate('<span class="bad">Cálculo errado!</span> Lara foi parar em ('+wx+','+wy+') e perdeu <b>8 segundos</b>. Recalcule a distância da nova posição até B.');
+    });
+  }
+}
+
+// ── ANIMAÇÃO DA LARA (walk) ──
+function animateLara(target, done){
+  const start = [...state.lara];
+  const frames = 30;
+  let f = 0;
+  state.moving = true;
+  const anim = setInterval(()=>{
+    f++;
+    const t = f/frames;
+    const ease = t<.5 ? 2*t*t : 1-((-2*t+2)**2)/2;
+    state.lara = [
+      start[0] + (target[0]-start[0])*ease,
+      start[1] + (target[1]-start[1])*ease
+    ];
+    if(f>=frames){
+      clearInterval(anim);
+      state.lara = [...target];
+      state.moving = false;
+      if(done) done();
+    }
+  }, 25);
+}
+
+// ── PRÓXIMO CASO ──
+function nextCase(){
+  state.idx++;
+  if(state.idx >= CASES.length){
+    endGame(true);
+  } else {
+    loadCase();
+  }
+}
+
+// ── DICA ──
+function giveHint(){
+  if(state.solved) return;
+  if(state.hints <= 0){
+    document.getElementById('hintText').textContent = "Sem dicas restantes neste caso.";
+    return;
+  }
+  sfx.hint();
+  state.hints--;
+  state.hintsUsed++;
+  document.getElementById('hintCount').textContent = state.hints;
+  const c = curCase();
+  const dx = c.b[0]-state.lara[0];
+  const dy = c.b[1]-state.lara[1];
+  let hint;
+  if(dy===0) hint = "Os pontos estão no mesmo eixo horizontal. A distância é só a diferença em x: |"+c.b[0]+" − "+state.lara[0]+"|.";
+  else if(dx===0) hint = "Os pontos estão no mesmo eixo vertical. A distância é só a diferença em y: |"+c.b[1]+" − "+state.lara[1]+"|.";
+  else hint = "Use os catetos: Δx = "+dx+", Δy = "+dy+". Some os quadrados e tire a raiz.";
+  document.getElementById('hintText').textContent = "💡 " + hint;
+}
+
+// ── FIM DE JOGO ──
+function endGame(won){
+  clearInterval(state.timer);
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('modalTitle');
+  const text = document.getElementById('modalText');
+  const stats = document.getElementById('modalStats');
+  if(won){
+    title.textContent = "🏆 Caso Encerrado!";
+    text.textContent = "Você desvendou todos os mistérios de Coordenópolis. A trilha de coordenadas levou direto a 'A Voz'. Excelente trabalho, detetive.";
+  } else {
+    title.textContent = "⏰ Tempo Esgotado";
+    text.textContent = "O suspeito fugiu antes que Lara chegasse. O caso foi arquivado sem solução. Mas Coordenópolis ainda precisa de você...";
+  }
+  stats.innerHTML =
+    "Casos resolvidos: <span>"+state.evidence+" / "+CASES.length+"</span><br>"+
+    "Erros de cálculo: <span>"+state.errors+"</span><br>"+
+    "Dicas usadas: <span>"+state.hintsUsed+"</span>";
+  overlay.classList.add('show');
+}
+
+// ── RESTART ──
+function restart(){
+  state = { idx:0, lara:[0,0], timeLeft:60, timer:null, hints:2, solved:false, evidence:0, errors:0, hintsUsed:0, moving:false, celebrate:0 };
+  document.getElementById('overlay').classList.remove('show');
+  loadCase();
+}
+
+// ── CLIQUE NO MAPA ──
+canvas.addEventListener('click', (e)=>{
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width/rect.width;
+  const scaleY = canvas.height/rect.height;
+  const mx = (e.clientX-rect.left)*scaleX;
+  const my = (e.clientY-rect.top)*scaleY;
+  const cx = Math.round((mx-OX)/STEP);
+  const cy = Math.round((OY-my)/STEP);
+  beep(660,0.05,'sine',0.04); // clique de papel/investigação
+  narrate("Você inspecionou a coordenada <b>("+cx+","+cy+")</b>. Use o painel para calcular a distância até B.");
+});
+
+// ── EVENTOS ──
+document.getElementById('goBtn').addEventListener('click', attemptMove);
+document.getElementById('hintBtn').addEventListener('click', giveHint);
+document.getElementById('restartBtn').addEventListener('click', restart);
+document.getElementById('distInput').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') attemptMove();
+});
+
+// ── GAME LOOP (anima idle/walk/névoa/lanternas continuamente) ──
+function loop(t){
+  drawMap(t);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ── MENU / START ──
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  initAudio();
+  startAmbient();
+  document.getElementById('menuOverlay').style.display = 'none';
+  loadCase();
+});
+</script>
+</body>
+</html>
